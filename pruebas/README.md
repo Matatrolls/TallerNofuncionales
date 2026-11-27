@@ -193,3 +193,19 @@ Se ejecuta con `push` a `main`/`master`, en pull requests y manualmente con `wor
 | `reporte-rendimiento` ya existe | JMeter no sobrescribe la carpeta de salida | Borra la carpeta antes de ejecutar |
 | El puerto 8080 está ocupado | Otro proceso usa el puerto | Usa `-Jport=9000` y arranca la API con `--puerto 9000` |
 | El job queda en rojo | Alguna muestra falló o no se generó el JTL | Descarga el artefacto y revisa `resultados.jtl` y `jmeter.log` |
+
+## 9. Experimentación local (taller individual)
+
+El taller de carga, estrés y concurrencia vive en `pruebas/experimentacion/` y es independiente del despliegue: el pipeline **no** ejecuta estos planes.
+
+- `experimentacion/planes/`: planes parametrizables por escenario.
+- `experimentacion/ENTREGA.md`: las 10 preguntas, escenarios, resultados medidos e interpretación.
+- `experimentacion/README.md`: cómo ejecutar y qué significa cada escenario.
+
+Para correrlo, levanta la API en otro puerto y ejecuta el script desde esa carpeta:
+
+```bash
+python3 api/ticketmania_simple.py --puerto 9000
+cd pruebas/experimentacion
+./ejecutar-experimentos.ps1
+```

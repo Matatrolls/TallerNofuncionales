@@ -1,0 +1,9 @@
+tarifa,cantidad,precio_esperado
+general,1,80000
+general,2,80000
+occidental,1,120000
+occidental,3,120000
+preferencial,2,180000
+preferencial,4,180000
+vip,1,350000
+vip,2,350000

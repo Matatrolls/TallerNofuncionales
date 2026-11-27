@@ -7,3 +7,11 @@ pruebas/jmeter/reporte-*/
 ticketmania.log
 ticketmania.err.log
 ticketmania.pid
+jmeter.log
+
+# Experimentacion: JTL, logs, reportes HTML y capturas de recursos no se versionan.
+pruebas/experimentacion/resultados/
+pruebas/experimentacion/perfmon*.csv
+pruebas/experimentacion/recursos*.csv
+pruebas/experimentacion/*.jtl
+pruebas/experimentacion/*.log
