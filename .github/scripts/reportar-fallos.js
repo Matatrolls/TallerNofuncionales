@@ -85,7 +85,7 @@ async function asegurarEtiquetas(github, context, nombres) {
 }
 
 module.exports = async ({ github, context }) => {
-  const path = process.env.JMETER_JTL || 'results.jtl';
+  const path = process.env.JMETER_JTL || 'pruebas/jmeter/resultados.jtl';
 
   if (!fs.existsSync(path)) {
     console.log('No se encontró archivo de resultados de JMeter.');

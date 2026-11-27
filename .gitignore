@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+
+pruebas/jmeter/resultados*.jtl
+pruebas/jmeter/jmeter*.log
+pruebas/jmeter/reporte-*/
+ticketmania.log
+ticketmania.err.log
+ticketmania.pid

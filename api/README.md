@@ -5,10 +5,10 @@ Esta versión tiene solo dos pasos, sin topes de capacidad, sin cola, sin límit
 ## Cómo ejecutarla
 
 ```bash
-python3 ticketmania_simple.py
+python3 api/ticketmania_simple.py
 ```
 
-Queda en `http://127.0.0.1:8080`. Para usar otro puerto: `python3 ticketmania_simple.py --puerto 9000`. Para detenerla, Ctrl+C. Requiere Python 3.8 o superior, sin librerías adicionales.
+Queda en `http://127.0.0.1:8080`. Para usar otro puerto: `python3 api/ticketmania_simple.py --puerto 9000`. Para detenerla, Ctrl+C. Requiere Python 3.8 o superior, sin librerías adicionales.
 
 ## Endpoints
 
@@ -41,16 +41,12 @@ Si se paga la misma reserva dos veces, la segunda responde 404, porque la reserv
 
 ## Usar con JMeter
 
-1. **Thread Group**: número de usuarios y tiempo de subida (ramp-up).
-2. **HTTP Request Defaults**: Server Name `localhost`, Port `8080`.
-3. **HTTP Request 1, selección**: POST, path `/api/seleccion`, cuerpo `{"tarifa":"general","cantidad":1}`, header `Content-Type: application/json`.
-4. **Regular Expression Extractor** (hijo de la petición 1):
-   - Reference Name: `reserva`
-   - Regular Expression: `"reserva":"([^"]+)"`
-   - Template: `$1$`
-5. **HTTP Request 2, pago**: POST, path `/api/pago`, cuerpo `{"reserva":"${reserva}"}`, header `Content-Type: application/json`.
-6. **Response Assertion** en la petición 2: código 200.
-7. Listeners: Summary Report y View Results Tree.
+El plan y los datos están en `pruebas/jmeter/`:
+
+- `Ticketmania.jmx`: plan con CSV Data Set, 200 hilos, ramp-up de 300 s, temporizador aleatorio de 500 a 1500 ms, extractor de la reserva y aserción de pago aprobado.
+- `datos.csv`: filas `tarifa,cantidad` que alimentan el plan.
+
+Consulta `pruebas/README.md` para ejecutar el plan en local, instalar plugins, monitorear con PerfMon y leer los resultados.
 
 ## Limitaciones de la simulación
 

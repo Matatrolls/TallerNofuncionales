@@ -25,6 +25,12 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Instalar Apache JMeter 5.6.3
         run: |
           if curl -fsSL --retry 3 --connect-timeout 15 \
@@ -42,11 +48,11 @@ jobs:
 
       - name: Levantar TicketMania
         run: |
-          nohup python3 api-ticketmania-simple/ticketmania_simple.py --puerto 9000 > ticketmania.log 2>&1 &
+          nohup python3 api/ticketmania_simple.py --puerto 8080 > ticketmania.log 2>&1 &
           for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:9000/api/salud; then
+            if curl -sf http://127.0.0.1:8080/api/salud; then
               echo ""
-              echo "API lista en http://127.0.0.1:9000"
+              echo "API lista en http://127.0.0.1:8080"
               exit 0
             fi
             sleep 1
@@ -56,34 +62,34 @@ jobs:
           exit 1
 
       - name: Ejecutar JMeter (sin GUI)
-        id: run_jmeter
-        continue-on-error: true
+        working-directory: pruebas/jmeter
         run: |
-          test -f "$GITHUB_WORKSPACE/boletas.csv" || { echo "No existe boletas.csv en la raíz del repo"; exit 1; }
+          test -f datos.csv || { echo "No existe pruebas/jmeter/datos.csv"; exit 1; }
+          rm -rf resultados.jtl reporte-rendimiento jmeter.log
           jmeter -n \
-            -t "$GITHUB_WORKSPACE/api-ticketmania-simple/Nofuncionales.jmx" \
-            -JcsvFile="$GITHUB_WORKSPACE/boletas.csv" \
-            -l "$GITHUB_WORKSPACE/results.jtl" \
-            -j "$GITHUB_WORKSPACE/jmeter.log"
+            -t Ticketmania.jmx \
+            -l resultados.jtl \
+            -j jmeter.log \
+            -e -o reporte-rendimiento
 
       - name: Mostrar log de JMeter
         if: always()
         run: |
           echo "--- jmeter.log ---"
-          cat "$GITHUB_WORKSPACE/jmeter.log" 2>/dev/null || echo "Sin jmeter.log"
+          cat "$GITHUB_WORKSPACE/pruebas/jmeter/jmeter.log" 2>/dev/null || echo "Sin jmeter.log"
 
       - name: Resumen del JTL
         if: always()
         run: |
-          if [ ! -f "$GITHUB_WORKSPACE/results.jtl" ]; then
-            echo "No se generó results.jtl"
+          if [ ! -f "$GITHUB_WORKSPACE/pruebas/jmeter/resultados.jtl" ]; then
+            echo "No se generó resultados.jtl"
             exit 0
           fi
           python3 - <<'PY'
           import csv, os
           from collections import defaultdict
 
-          path = os.path.join(os.environ["GITHUB_WORKSPACE"], "results.jtl")
+          path = os.path.join(os.environ["GITHUB_WORKSPACE"], "pruebas", "jmeter", "resultados.jtl")
           resumen = defaultdict(lambda: {"total": 0, "fallos": 0, "ms": 0})
           with open(path, newline="", encoding="utf-8") as f:
               for fila in csv.DictReader(f):
@@ -94,20 +100,21 @@ jobs:
                   if str(fila.get("success", "")).strip().lower() == "false":
                       r["fallos"] += 1
 
-          print(f"{'Sampler':<20}{'Muestras':>10}{'Fallos':>10}{'Prom(ms)':>12}")
+          print(f"{'Sampler':<30}{'Muestras':>10}{'Fallos':>10}{'Prom(ms)':>12}")
           for label, r in resumen.items():
               prom = r["ms"] // r["total"] if r["total"] else 0
-              print(f"{label:<20}{r['total']:>10}{r['fallos']:>10}{prom:>12}")
+              print(f"{label:<30}{r['total']:>10}{r['fallos']:>10}{prom:>12}")
           PY
 
-      - name: Subir artefactos de resultados
+      - name: Subir reporte de rendimiento
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: jmeter-resultados
+          name: reporte-rendimiento
           path: |
-            results.jtl
-            jmeter.log
+            pruebas/jmeter/reporte-rendimiento
+            pruebas/jmeter/resultados.jtl
+            pruebas/jmeter/jmeter.log
             ticketmania.log
           if-no-files-found: warn
 
@@ -115,7 +122,7 @@ jobs:
         if: always()
         uses: actions/github-script@v7
         env:
-          JMETER_JTL: ${{ github.workspace }}/results.jtl
+          JMETER_JTL: ${{ github.workspace }}/pruebas/jmeter/resultados.jtl
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -128,9 +135,9 @@ jobs:
           python3 - <<'PY'
           import csv, os, sys
 
-          path = os.path.join(os.environ["GITHUB_WORKSPACE"], "results.jtl")
+          path = os.path.join(os.environ["GITHUB_WORKSPACE"], "pruebas", "jmeter", "resultados.jtl")
           if not os.path.exists(path):
-              print(f"No se generó {path}. Revisa el log de JMeter en el artefacto jmeter-resultados.")
+              print(f"No se generó {path}. Revisa el log de JMeter en el artefacto reporte-rendimiento.")
               sys.exit(1)
 
           fallos = 0
